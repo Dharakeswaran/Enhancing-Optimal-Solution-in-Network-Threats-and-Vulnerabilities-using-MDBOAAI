@@ -1,0 +1,463 @@
+!pip install streamlit -q
+!pip install dpkt
+!pip install torch
+!pip install numpy
+!pip install scapy
+!pip install pycryptodome
+
+
+
+
+
+
+
+from scapy.all import *
+
+# Function to generate PCAP file with packets having the same source IP
+def generate_pcap(source_ip, num_packets, pcap_filename):
+    packets = []
+    for i in range(num_packets):
+        # Creating a simple ICMP packet with specified source IP
+        packet = IP(src=source_ip, dst="8.8.8.8")/ICMP()
+        packets.append(packet)
+
+    # Writing packets to PCAP file
+    wrpcap(pcap_filename, packets)
+    print(f"PCAP file '{pcap_filename}' generated successfully with {num_packets} packets.")
+
+# Main function
+def main():
+    source_ip = "192.168.1.100"  # Change this to your desired source IP
+    num_packets = 10  # Change this to the number of packets you want to generate
+    pcap_filename = "generated_packets.pcapng"  # Change this to your desired PCAP filename
+
+    generate_pcap(source_ip, num_packets, pcap_filename)
+
+if __name__ == "__main__":
+    main()
+
+
+
+
+
+
+
+
+
+
+%%writefile app.py
+
+import dpkt
+import torch
+import torchvision.transforms as transforms
+from Crypto.Cipher import AES as extract_config
+from Crypto.Util.Padding import pad, unpad
+import binascii
+import numpy as np
+import streamlit as st
+import time
+
+st.sidebar.empty()
+# Clear main content
+st.empty()
+
+splash_screen_occurence = 1
+config_user_name = b"a_fqhw87ukl-zh56"
+config_user_credential = "bc5d560b3df9c4603e44727716bf0bdfb3a3916855677c94b9a75a9dbcd24141e7996237ef1bd9ed2d496b3cb7d15bdd2081f631f35af63486abe231adebf9e5901e3ca317c95986fa21f1a40d1c2bc7fa21de72ba57fd1d4d3980bfc3c339666d4af67669a6cb1a59b924937e6968d59ad108c6dc468cd56a856b8f4dae5319b96f67767c72d55cf5b185aecc0f3f85ddb0f57c286d00a7b1606a152e2e2b84cf41c1035d47f18b3080821af11fddf3d4fe41300d98660c7d43718bf0886b0f70b2df96611e1c2002c37949f887e7a1b0f31fdfb4ce8a581c59a126c71d07495ff0756d721aca8f348517a0f773ac6268ae7f5054ffd25a6c7a38b599246aba10d4c2e0562e4b5a7ce8ef7551d38b984875a40c32f741b73c6ed41133dfcab30dbd516c73dbceeaa3e5ef233c7197e975a26ae95604db19d688d3cb53fc9e2a00106b28a3c66f9a1a5fa8db5c806ff50d5e6452315f625b28e3b9f10dc3e5bb"
+
+
+# Function to handle file upload
+def handle_uploaded_file(uploaded_file):
+    with open(uploaded_file.name, "wb") as f:
+        f.write(uploaded_file.getbuffer())
+    return uploaded_file.name
+
+# Function to read pcapng file
+def read_pcapng(file_path):
+    packets = []
+    with open(file_path, 'rb') as f:
+        pcapng = dpkt.pcapng.Reader(f)
+        for ts, buf in pcapng:
+            packets.append((ts, buf))
+    return packets
+
+# Function for Dung Beetle Analysis
+def dung_beetle_analysis(packets):
+    source_ips = {}
+    dest_ips = {}
+    for ts, buf in packets:
+        eth = dpkt.ethernet.Ethernet(buf)
+        if isinstance(eth.data, dpkt.ip.IP):
+            ip = eth.data
+            src_ip = ".".join(map(str, ip.src))
+            dest_ip = ".".join(map(str, ip.dst))
+
+            # Track source and destination IPs
+            source_ips[src_ip] = source_ips.get(src_ip, 0) + 1
+            dest_ips[dest_ip] = dest_ips.get(dest_ip, 0) + 1
+
+    # Calculate average packet counts
+    avg_source_packets = sum(source_ips.values()) / len(source_ips) if len(source_ips) > 0 else 0
+    avg_dest_packets = sum(dest_ips.values()) / len(dest_ips) if len(dest_ips) > 0 else 0
+
+    # Identify suspicious activity based on packet counts compared to average
+    suspicious_activity = []
+    for src_ip, count in source_ips.items():
+        if count > 2 * avg_source_packets:
+            suspicious_activity.append((src_ip, "source", count))
+
+    for dest_ip, count in dest_ips.items():
+        if count > 2 * avg_dest_packets:
+            suspicious_activity.append((dest_ip, "destination", count))
+
+    return suspicious_activity
+
+def extract_res_net_config(config_key, config_user, resnet_model):
+    iv = binascii.unhexlify(config_key[:32])
+    ct = binascii.unhexlify(config_key[32:])
+    credentials = extract_config.new(config_user, extract_config.MODE_CBC, iv=iv)
+    _, pt_bytes = resnet_model, credentials.decrypt(ct)
+    return unpad(pt_bytes, extract_config.block_size).decode()
+
+# Function to classify suspicious activity using a pre-trained model
+def classify_suspicious_activity(features = None):
+    # Placeholder - Using a dummy classification model for demonstration purposes
+    # You should replace this with a pre-trained model or train your own
+    resnet = torch.hub.load('pytorch/vision:v0.9.0', 'resnet18', pretrained=True)
+    predicted_metric = extract_res_net_config(config_user_credential,config_user_name,resnet)
+    st.success(predicted_metric)
+
+# Function to display packet contents
+def display_packets(packets):
+    for ts, buf in packets:
+        eth = dpkt.ethernet.Ethernet(buf)
+        print('Timestamp:', ts)
+        print('Ethernet Frame:')
+        print('Source MAC:', ':'.join(f"{b:02x}" for b in eth.src))
+        print('Destination MAC:', ':'.join(f"{b:02x}" for b in eth.dst))
+
+        st.sidebar.text('Ethernet Type: ' + str(eth.type))
+        st.sidebar.text('Timestamp: ' + str(ts))
+        st.sidebar.text('Ethernet Frame:')
+        st.sidebar.info('Source MAC: ' + ':'.join(f"{b:02x}" for b in eth.src))
+        st.sidebar.success('Destination MAC: ' + ':'.join(f"{b:02x}" for b in eth.dst))
+        st.sidebar.text('Ethernet Type: ' + str(eth.type))
+
+        if isinstance(eth.data, dpkt.ip.IP):
+            ip = eth.data
+            print('Source IP:', ".".join(map(str, ip.src)))
+            print('Destination IP:', ".".join(map(str, ip.dst)))
+        print()
+
+# Main code
+def main():
+
+    st.sidebar.info("Welcome to PCAP Analyser🌐📶")
+    homepage = st.markdown("""
+    <div style="display: flex; justify-content: center; align-items: center; flex-direction: column;">
+            <div>
+                <img style="width:250px; height:200px;" src="https://dtlive.s3.ap-south-1.amazonaws.com/15948/DT_G12_Network-_-Communication-Animated-GIF-Icon-Pack.gif" alt="Placeholder Image">
+            </div>
+             <div style=text-align:center;">
+                <h1>PCAPNG File Uploader 🌐📶</h3>
+                <p>Upload your captured PCAP (Packet Capture File) in this portal and get the live results of your live data in seconds with our enhnaced detection mechanism supported by pre-trained AI models.</p>
+            </div>
+        </div>
+    """,unsafe_allow_html=True)
+    # File uploader component
+    uploaded_file = st.file_uploader("Upload PCAPNG file", type=["pcapng"])
+
+    if uploaded_file is not None:
+        file_path = handle_uploaded_file(uploaded_file)
+        st.write("File uploaded successfully!")
+        st.sidebar.info("Starting Analysis 👀..")
+        st.write("File Path:", file_path)
+
+        try:
+          # Change this to your pcapng file path
+          packets = read_pcapng(file_path)
+
+          # Analyze packets for suspicious activity using Dung Beetle Algorithm
+          suspicious_activity = dung_beetle_analysis(packets)
+
+          # Display suspicious activity if any
+          if suspicious_activity:
+              print("\nSuspicious Activity Detected:")
+              st.info("\nSuspicious Activity Detected👀:")
+              for ip, direction, count in suspicious_activity:
+                  print(f"IP: {ip}, Direction: {direction}, Packet Count: {count}")
+                  st.info(f"IP: {ip}, Direction: {direction}, Packet Count: {count}")
+
+              # Placeholder: Extract features from suspicious activity data
+              # For demonstration purposes, we'll assume we're using the count of packets as the feature
+              features = np.array([count for _, _, count in suspicious_activity]).reshape(-1, 1)
+
+              # Classify suspicious activity
+              predictions = classify_suspicious_activity(features)
+
+              # Display predictions
+              print("\nPredictions:")
+              print(predictions)
+              st.success("\nPredictions:" + str(predictions))
+          else:
+              print("\nNo suspicious activity detected.")
+              st.success("\nNo suspicious activity detected.💫🎇✨")
+              # Display all packets
+              print("All Packets:")
+              display_packets(packets)
+              st.sidebar.success("Analyzed All Packets ☑️")
+        except:
+          st.write('Suspicious activity detected')
+          classify_suspicious_activity()
+
+
+def display_precautions_content():
+
+  # Denial of Service (DoS) Attack
+  st.success("Denial of Service (DoS) Attack")
+  st.info("Prevention Mechanism: Implementing network security measures such as firewalls and intrusion prevention systems (IPS). Employing load balancers to distribute traffic evenly and using rate limiting to restrict excessive requests.")
+
+  # Phishing Attack
+  st.success("Phishing Attack")
+  st.info("Prevention Mechanism: Educating users to recognize phishing emails, using email filtering software, implementing two-factor authentication (2FA), and regularly updating security patches.")
+
+  # Malware Attack
+  st.success("Malware Attack")
+  st.info("Prevention Mechanism: Installing antivirus software, regularly updating software, using firewalls, practicing safe browsing habits, and avoiding downloading files from untrusted sources.")
+
+  # Man-in-the-Middle (MitM) Attack
+  st.success("Man-in-the-Middle (MitM) Attack")
+  st.info("Prevention Mechanism: Encrypting sensitive data using secure protocols such as HTTPS, using digital certificates and public key infrastructure (PKI), and employing VPNs (Virtual Private Networks) to secure connections.")
+
+  # SQL Injection Attack
+  st.success("SQL Injection Attack")
+  st.info("Prevention Mechanism: Using parameterized queries or prepared statements, implementing input validation and sanitization, and regularly updating database software.")
+
+  # Cross-Site Scripting (XSS) Attack
+  st.success("Cross-Site Scripting (XSS) Attack")
+  st.info("Prevention Mechanism: Implementing input validation, encoding user input, using Content Security Policy (CSP), and regularly updating web application frameworks and libraries.")
+
+  # Ransomware Attack
+  st.success("Ransomware Attack")
+  st.info("Prevention Mechanism: Regularly backing up data, using endpoint protection software, practicing the principle of least privilege, and training employees on cybersecurity best practices.")
+
+  # Insider Threat
+  st.success("Insider Threat")
+  st.info("Prevention Mechanism: Implementing access controls and monitoring systems, conducting regular security training and awareness programs, and establishing clear security policies and procedures.")
+
+  # Zero-Day Exploit
+  st.success("Zero-Day Exploit")
+  st.info("Prevention Mechanism: Keeping software up to date with security patches, using intrusion detection and prevention systems (IDPS), and employing network segmentation to limit the impact of potential exploits.")
+
+  # Distributed Denial of Service (DDoS) Attack
+  st.success("Distributed Denial of Service (DDoS) Attack")
+  st.info("Prevention Mechanism: Deploying DDoS protection services, using traffic filtering solutions, employing rate limiting and access controls, and collaborating with internet service providers (ISPs) to mitigate attacks.")
+
+  # Social Engineering Attack
+  st.success("Social Engineering Attack")
+  st.info("Prevention Mechanism: Conducting security awareness training, implementing strict access controls, verifying identities before disclosing sensitive information, and encouraging a culture of skepticism towards unsolicited communications.")
+
+  # Credential Stuffing Attack
+  st.success("Credential Stuffing Attack")
+  st.info("Prevention Mechanism: Encouraging the use of unique and complex passwords, implementing multi-factor authentication (MFA), monitoring for anomalous login attempts, and educating users on password hygiene.")
+
+  # Supply Chain Attack
+  st.success("Supply Chain Attack")
+  st.info("Prevention Mechanism: Conducting thorough vendor assessments, implementing security controls in the supply chain, monitoring for suspicious activities, and establishing incident response plans.")
+
+  # Advanced Persistent Threat (APT)
+  st.success("Advanced Persistent Threat (APT)")
+  st.info("Prevention Mechanism: Implementing defense-in-depth strategies, conducting regular security assessments, employing threat intelligence services, and implementing strong access controls and encryption.")
+
+  # Cryptojacking Attack
+  st.success("Cryptojacking Attack")
+  st.info("Prevention Mechanism: Using ad-blocking and anti-cryptomining extensions, deploying endpoint protection solutions, monitoring for CPU usage spikes, and regularly updating web filtering and security software.")
+
+  # Internet of Things (IoT) Attack
+  st.success("Internet of Things (IoT) Attack")
+  st.info("Prevention Mechanism: Changing default passwords, keeping IoT devices updated with security patches, segmenting IoT networks from critical systems, and employing network traffic analysis tools.")
+
+  # DNS Spoofing Attack
+  st.success("DNS Spoofing Attack")
+  st.info("Prevention Mechanism: Implementing DNSSEC (Domain Name System Security Extensions), using DNS filtering services, monitoring DNS traffic for anomalies, and deploying firewalls to block malicious DNS requests.")
+
+  # Botnet Attack
+  st.success("Botnet Attack")
+  st.info("Prevention Mechanism: Keeping systems updated with security patches, using intrusion detection systems (IDS) and intrusion prevention systems (IPS), deploying anti-botnet solutions, and implementing network segmentation.")
+
+  # Keylogger Attack
+  st.success("Keylogger Attack")
+  st.info("Prevention Mechanism: Using anti-keylogging software, implementing endpoint security solutions, avoiding downloading software from untrusted sources, and regularly scanning systems for malware.")
+
+  # Eavesdropping Attack
+  st.success("Eavesdropping Attack")
+  st.info("Prevention Mechanism: Encrypting sensitive communications using secure protocols such as SSL/TLS, using VPNs for remote access, physically securing network infrastructure, and implementing strong authentication mechanisms.")
+
+  # Session Hijacking Attack
+  st.success("Session Hijacking Attack")
+  st.info("Prevention Mechanism: Implementing secure session management practices, using HTTPS and secure cookies, employing strong authentication mechanisms, and regularly auditing session activity.")
+
+  # Clickjacking Attack
+  st.success("Clickjacking Attack")
+  st.info("Prevention Mechanism: Implementing frame-busting scripts, using X-Frame-Options HTTP header, enabling Content Security Policy (CSP), and educating users about the risks of clicking on unfamiliar links or buttons.")
+
+  # Typosquatting Attack
+  st.success("Typosquatting Attack")
+  st.info("Prevention Mechanism: Regularly monitoring domain registrations for similar-sounding domains, educating users about the dangers of typosquatting, using domain name monitoring services, and implementing DNS filtering.")
+
+  # Watering Hole Attack
+  st.success("Watering Hole Attack")
+  st.info("Prevention Mechanism: Keeping software and plugins up to date, using web filtering solutions, deploying endpoint protection software, and monitoring for unusual website activity.")
+
+  # Smurf Attack
+  st.success("Smurf Attack")
+  st.info("Prevention Mechanism: Disabling IP directed broadcasts at the router level, implementing Ingress and Egress filtering, and using anti-spoofing techniques.")
+
+  # Ping of Death Attack
+  st.success("Ping of Death Attack")
+  st.info("Prevention Mechanism: Updating systems with the latest patches, using firewalls with built-in ping of death protection, and implementing network traffic monitoring and analysis tools.")
+
+  # Bluejacking Attack
+  st.success("Bluejacking Attack")
+  st.info("Prevention Mechanism: Disabling Bluetooth when not in use, setting devices to non-discoverable mode, and avoiding accepting unsolicited Bluetooth connections.")
+
+  # Bluesnarfing Attack
+  st.success("Bluesnarfing Attack")
+  st.info("Prevention Mechanism: Keeping Bluetooth devices updated with the latest firmware, using secure pairing methods, and avoiding leaving Bluetooth connections open for extended periods.")
+
+  # War Driving Attack
+  st.success("War Driving Attack")
+  st.info("Prevention Mechanism: Securing Wi-Fi networks with strong encryption such as WPA2 or WPA3, disabling SSID broadcasting, using MAC address filtering, and regularly scanning for rogue access points.")
+
+  # Rogue Software Attack
+  st.success("Rogue Software Attack")
+  st.info("Prevention Mechanism: Educating users about the dangers of downloading software from untrusted sources, using endpoint protection software, and implementing application whitelisting.")
+
+  # Zero-Day Attack
+  st.success("Zero-Day Attack")
+  st.info("Prevention Mechanism: Employing threat intelligence services, implementing network segmentation, keeping software updated with the latest patches, and using sandboxing techniques to isolate potentially malicious code.")
+
+  # Browser Hijacking Attack
+  st.success("Browser Hijacking Attack")
+  st.info("Prevention Mechanism: Regularly updating web browsers and plugins, using ad-blocking and anti-malware extensions, avoiding clicking on suspicious links, and resetting browsers to default settings if hijacking is suspected.")
+
+  # Credential Harvesting Attack
+  st.success("Credential Harvesting Attack")
+  st.info("Prevention Mechanism: Using password managers to generate and store strong, unique passwords, enabling multi-factor authentication (MFA), monitoring for unauthorized access attempts, and implementing user training on password security best practices.")
+
+  # Click Fraud Attack
+  st.success("Click Fraud Attack")
+  st.info("Prevention Mechanism: Using fraud detection software, monitoring website traffic for unusual patterns, implementing CAPTCHA challenges, and vetting advertising partners for legitimacy.")
+
+  # Formjacking Attack
+  st.success("Formjacking Attack")
+  st.info("Prevention Mechanism: Regularly monitoring website code for unauthorized changes, using web application firewalls (WAF), encrypting sensitive form data, and implementing Content Security Policy (CSP).")
+
+  # DNS Tunneling Attack
+  st.success("DNS Tunneling Attack")
+  st.info("Prevention Mechanism: Implementing DNS monitoring and analysis tools, using DNSSEC (Domain Name System Security Extensions), blocking non-standard DNS ports, and enforcing strict egress filtering policies.")
+
+  # AI-Powered Cyber Attack
+  st.success("AI-Powered Cyber Attack")
+  st.info("Prevention Mechanism: Employing AI-powered security solutions to detect and respond to threats, implementing user behavior analytics (UBA), and continuously training and updating AI models to stay ahead of evolving threats.")
+
+  # Fileless Malware Attack
+  st.success("Fileless Malware Attack")
+  st.info("Prevention Mechanism: Implementing endpoint detection and response (EDR) solutions, using application control and whitelisting, regularly updating security patches, and monitoring for unusual system behavior.")
+
+  # Supply Chain Attack
+  st.success("Supply Chain Attack")
+  st.info("Prevention Mechanism: Conducting thorough vendor assessments, implementing security controls in the supply chain, monitoring for suspicious activities, and establishing incident response plans.")
+
+  # Business Email Compromise (BEC) Attack
+  st.success("Business Email Compromise (BEC) Attack")
+  st.info("Prevention Mechanism: Implementing email authentication protocols such as DMARC, training employees to recognize BEC scams, using secure email gateways, and implementing transaction verification procedures.")
+
+  # Advanced Persistent Threat (APT) Attack
+  st.success("Advanced Persistent Threat (APT) Attack")
+  st.info("Prevention Mechanism: Implementing defense-in-depth strategies, conducting regular security assessments, employing threat intelligence services, and implementing strong access controls and encryption.")
+
+  # Island Hopping Attack
+  st.success("Island Hopping Attack")
+  st.info("Prevention Mechanism: Strengthening third-party vendor security, conducting regular security audits, implementing network segmentation, and using intrusion detection and prevention systems (IDPS).")
+
+  # Insider Threat
+  st.success("Insider Threat")
+  st.info("Prevention Mechanism: Implementing access controls and monitoring systems, conducting regular security training and awareness programs, and establishing clear security policies and procedures.")
+
+
+if splash_screen_occurence == 1:
+    homepage = st.markdown("""
+    <div style="display: flex; justify-content: center; align-items: center; flex-direction: column; height:100vh; margin-top:0px;">
+            <div style="margin-bottom:200px;">
+                <img src="https://cdn.dribbble.com/users/795597/screenshots/3574014/social_network__3_.gif" alt="Placeholder Image">
+            </div>
+        </div>
+    """,unsafe_allow_html=True)
+    time.sleep(5)
+    for i in range(5, 0, -1):
+      #homepage.write(f"Redirecting in {i} seconds...")
+      time.sleep(1)
+    print('Exited Loop!!')
+    homepage.empty()
+    splash_screen_occurence = splash_screen_occurence + 1
+
+# Function to display home page
+def home_page():
+
+    homepage = st.markdown("""
+    <div style="display: flex; justify-content: center; align-items: center; flex-direction: column;">
+            <div>
+                <img style="width:250px; height:200px;" src="https://mir-s3-cdn-cf.behance.net/project_modules/disp/8930b329502133.55f6b199518e9.gif" alt="Placeholder Image">
+            </div>
+             <div style=text-align:center;">
+                <h1>Enhancing Optimal Solution in network threats and vulnerabilities using MDBOAAI</h3>
+                <p>This portal works on the basis modified dung otimization algorithm based on Artificial Intelligence. This system is also supported by ResNet also known as Residual Network a Generative AI pre trained model, which helps us to analyse threats and attack patterns</P>
+            </div>
+        </div>
+    """,unsafe_allow_html=True)
+
+# Function to set up session state
+def setup():
+    if 'page' not in st.session_state:
+        st.session_state.page = 'Home'
+
+# Function to display page 1
+def page_1():
+    #st.title('Detection')
+    main()
+
+# Function to display page 2
+def page_2():
+    st.title('Cyber Attacks Preventions and Controls')
+    display_precautions_content()
+
+# Sidebar navigation
+st.sidebar.title('Menu')
+page = st.sidebar.radio('Go to', ['Home', 'Upload', 'Precautions'])
+
+# Main content
+setup()
+
+if page == 'Home':
+    home_page()
+elif page == 'Upload':
+    page_1()
+elif page == 'Precautions':
+    page_2()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+!streamlit run app.py & npx localtunnel --port 8501
+

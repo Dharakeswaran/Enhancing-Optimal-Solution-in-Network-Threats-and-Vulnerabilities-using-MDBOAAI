@@ -1,0 +1,393 @@
+.wrapper{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.wrapper div{
+    margin:20px;
+    width: 200px;
+}
+#title2{
+    font-size: 55px;
+    position: relative;
+    bottom:40px;
+    color:rgb(170, 0, 255);
+    text-align: center;
+}
+.content1{
+    position: relative;
+    
+}
+ul{
+    list-style-type: none;
+    overflow:hidden;
+    margin:0px;
+    padding:0px;
+}
+li a{
+    color:black;
+    display:block;
+    font-size:19px;
+    float:left;
+    margin:15px;
+    padding:5px;
+    text-decoration: none;
+}
+li a:hover{
+    color:rgb(170, 0, 255);
+    border-style:solid;
+    border-width:2px;
+    border-top:none;
+    border-left:none;
+    border-right:none;
+    border-color:rgb(170, 0, 255);
+}
+mark{
+    background-color: white;
+    color:rgb(170, 0, 255);
+}
+#userFile{
+    margin-top: 50px;
+    margin-left: 50px;
+    border-style:dotted;
+    padding:10px 15px;
+}
+
+.servicecontainer{
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    justify-content: space-between;
+    position:relative;
+    bottom:25px;
+}
+.servicecontainer div{
+    width:570px;
+    height:fit-content;
+    margin:15px;
+}
+.servicecontainertwo{
+    position:relative;
+    right:120px;
+}
+#serviceHeader{
+    font-size:50px;
+    line-height:1.7;
+    font-family: 'PT Serif', serif;
+}
+#serviceSubHeader{
+    font-size: 18px;
+    line-height: 1.7;
+    font-family: 'PT Serif', serif;
+    position:relative;
+    bottom:20px;
+}
+#serviceForm{
+    font-family: 'PT Serif', serif;
+    position:relative;
+    width:400px;
+    height:fit-content;
+    left:180px;
+    top:40px;
+    box-shadow: rgba(0, 0, 0, 0.5) 0px 5px 15px;
+    line-height: 2;
+}
+label{
+    margin-left: 25px;
+    margin-top: 10px;
+}
+input[type=text]{
+    padding:10px 15px;
+    margin-left:25px;
+    margin-top: 10px;
+    width:300px;
+}
+input[type=tel]:hover{
+    color:rgb(170, 0, 255);
+}
+input[type=email]{
+    padding:10px 15px;
+    margin-left:25px;
+    margin-top: 10px;
+    width:300px;
+}
+input[type=email]:hover{
+    color:rgb(170, 0, 255);
+}
+#userIdea{
+    padding:10px 15px;
+    margin-left:25px;
+    margin-top: 10px;
+    resize: none;
+}
+#userIdea:hover{
+    color:rgb(170, 0, 255);
+}
+input[type=submit]{
+    padding:10px 15px;
+    margin-top: 30px;
+    margin-left:40px;
+    margin-bottom: 25px;
+    width:300px;
+    background-color:rgb(170, 0, 255);
+    color: white;
+    border-color: white;
+    font-size: 16px;
+}
+input[type=submit]:hover{
+    font-size: 18px;
+}
+@media screen and (max-width:1350px){
+    .servicecontainer{
+        justify-content: center;
+        flex-direction: column;
+        justify-items: center;
+        justify-content:center;
+    }
+    .servicecontainer div{
+        width:auto;
+        height: fit-content;
+        margin:0px;
+    }
+    .servicecontainerone{
+        text-align: center;
+    }
+    .servicecontainertwo{
+        position:relative;
+        right:0px;
+        text-align: left;
+        display:flex;
+        justify-content: center;
+        justify-items: center;
+    }
+    #serviceForm{
+        position:relative;
+        left:0px;
+        top:0px;
+        font-family: 'PT Serif', serif;
+    }
+}
+html{
+    background-color:white;
+    animation:animationOpacity;
+    animation-duration: 3s;
+}
+
+.container{
+    display:flex;
+    flex-wrap:nowrap;
+    flex-direction: row;
+    justify-content: space-around;
+    justify-content: flex-start;
+    margin-left: 15px;
+    
+}
+.container div{
+    height:fit-content;
+    width:600px;
+    margin:10px;
+    
+}
+#img1{
+    animation: animationScaleOpacity;
+    animation-duration: 2s;
+    position: relative;
+    bottom: 100px;
+}
+#head{
+    font-family: 'PT Serif', serif;
+    font-size:55px;
+}
+#sub_head{
+    font-family: 'PT Serif', serif;
+    font-size:16px;
+    position:relative;
+    bottom:30px;
+    line-height:1.7;
+}
+#join_Btn{
+    color:white;
+    background-color:rgb(170, 0, 255);
+    padding:15px 25px;
+    position:relative;
+    bottom:15px;
+    font-size:16px;
+    border-color: rgb(170, 0, 255);
+}
+#join_Btn:hover{
+    border-radius: 15px;
+    font-size:18px;
+}
+.container2{
+    display:flex;
+    flex-wrap:wrap;
+    flex-direction: row;
+    justify-content: space-between;
+    justify-content: flex-start;
+    position:relative;
+    top:100px;
+    
+}
+.container2 div{
+    height:fit-content;
+    width:600px;
+    margin:10px;
+    
+}
+.about{
+    display:flex;
+    flex-wrap:wrap;
+    flex-direction: row;
+    justify-content: center;
+    justify-items: center;
+    justify-content: space-around;
+    position:relative;
+    top:80px;
+}
+.about div{
+    width:250px;
+    height:200px;
+    line-height:1.5;
+    text-align: left;
+    margin:15px;
+    padding:25px;
+   
+}
+#aboutHeader{
+    font-family: 'PT Serif', serif;
+    font-size:35px;
+    text-align: center;
+    position:relative;
+    top:50px;
+}
+#aboutSubHeader{
+    font-family: 'PT Serif', serif;
+    font-size:18px;
+    text-align: center;
+    position:relative;
+    top:50px;
+    line-height:1.7
+}
+.technology{
+    text-align: center;
+    position:relative;
+    top: 180px;
+}
+
+#technologyHeader{
+    font-family: 'PT Serif', serif;
+    font-size: 35px;
+    line-height: 1.7;
+    text-align: center;
+}
+.contact{
+    display: flex;
+    flex-wrap:wrap;
+    flex-direction: row;
+    justify-content: space-around;
+    justify-content: flex-start;
+    position:relative;
+    top:225px;
+}
+.contact div{
+    width:500px;
+    height: fit-content;
+    margin:45px;
+}
+#contactHeader{
+    font-family: 'PT Serif', serif;
+    font-size:35px;
+}
+#contactSubHeader{
+    font-family: 'PT Serif', serif;
+    font-size:18px;
+    line-height:1.7;
+}
+#contact_Btn{
+    color:white;
+    background-color:rgb(170, 0, 255);
+    padding:15px 25px;
+    position:relative;
+    top:10px;
+    font-size:16px;
+    border-color: rgb(170, 0, 255);
+}
+#contact_Btn:hover{
+    border-radius: 15px;
+    font-size:18px;
+}
+#image2{
+    animation:animationScaleOpacity;
+    animation-duration: 3s;
+}
+.footer{
+    position:relative;
+    top:250px;
+    background-color: rgb(170, 0, 255);
+    height:100px;
+    width:auto;
+}
+/*For Animation*/
+@keyframes animationScaleOpacity{
+    0%{
+        transform:scale(0,0);
+        opacity:0;
+    }
+    100%{
+        transform: scale(1,1);
+        opacity:1;
+    }
+}
+@keyframes animationOpacity{
+    0%{
+        opacity:0;
+    }100%{
+        opacity:1;
+    }
+}
+/*For responsive dimension*/
+@media screen and (max-width:1100px){
+    .container{
+        display:flex;
+        flex-wrap:wrap;
+        flex-direction: row;
+        justify-content: space-around;
+        justify-content: center;
+        justify-items: center;
+        margin-left: 15px;
+        
+    }
+    .container div{
+        height:fit-content;
+        width:auto;
+        margin:10px;
+        text-align: center;
+    }
+    .image1{
+        display:none;
+    }
+}
+@media screen and (max-width:1300px){
+    .contact{
+        display: flex;
+        flex-wrap:wrap;
+        flex-direction: row;
+        justify-content: space-around;
+        justify-content: center;
+        justify-items: center;
+        position:relative;
+        top:225px;
+    }
+    .contact div{
+        width:auto;
+        height: fit-content;
+        text-align: center;
+        margin:10px;
+    }
+    .contactImage{
+        display:none;
+    }
+}

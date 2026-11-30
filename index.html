@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" type="text/css" href="style.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-sha256/0.9.0/sha256.min.js"></script>
+    <title>Home</title>
+</head>
+<body>
+    <ul>
+        <li><a href="">Home</a></li>
+        <li><a href="#">About</a></li>
+    </ul>
+    <div class="container">
+        <div class="content1">
+            <p id="head">Welcome to <mark>PCAP</mark> analysis portal for threat, vulnerability identification</p>
+            <p id="sub_head">PCAP file known as Packet Capture file which captures the packets transmitted and received from and to the sytem with detailed information like source and destination IP, MAC, time of transmission etc.,. based on these information we can get a clear outline of the communication.</p>
+            
+            <a href="#title2"><button type="button" id="join_Btn">Start Analyze</button></a>
+        </div>
+        <div class="image1">
+            <img id="img1" width="650px" src="img1.png" alt="ImageFile">
+        </div>
+        
+    </div>
+    <p id="title2">Start Analysing</p>
+    <div class="servicecontainer">
+        <div class="servicecontainerone">
+            <p id="serviceHeader">Upload your PCAP file <mark>securely</mark> and <mark>safely</mark> with us.</p>
+            <p id="serviceSubHeader">Enter your <mark>user ID(secret key)</mark> and the <mark>user key</mark> and attach your file with us, so that we will analyse it for vulnerability threat and checks if there are any malicious activities have happened.</p>
+        </div>
+        <div class="servicecontainertwo">
+            <form name="" id="serviceForm" method="get" onsubmit="" >
+                <label for="userNumber">Enter your <mark>User ID</mark></label><br>
+                <input type="text" maxlength="10" id="userPrivateKey" name="number" placeholder="xxx-xxx-xxx"><br>
+                <label for="userNumber">Enter the <mark>User Key</mark></label><br>
+                <input type="text" maxlength="10" id="receiverPublicKey" name="number" placeholder="yyy-yyy-yyy"><br>
+                <input type="file" id="userFile">
+                <input type="submit" value="Submit" id="userIdeaSubmitBtn"> 
+            </form>
+        </div>
+    </div>
+    <script src="script.mjs" type="module"></script>
+</body>
+</html>

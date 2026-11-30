@@ -1,0 +1,157 @@
+﻿!pip install streamlit -q
+!pip install dpkt
+!pip install torch
+!pip install numpy
+
+------------------------------------------------------------------------------
+
+
+%%writefile app.py
+
+import dpkt
+import torch
+import torchvision.transforms as transforms
+import numpy as np
+import streamlit as st
+
+
+# Function to handle file upload
+def handle_uploaded_file(uploaded_file):
+    with open(uploaded_file.name, "wb") as f:
+        f.write(uploaded_file.getbuffer())
+    return uploaded_file.name
+
+# Function to read pcapng file
+def read_pcapng(file_path):
+    packets = []
+    with open(file_path, 'rb') as f:
+        pcapng = dpkt.pcapng.Reader(f)
+        for ts, buf in pcapng:
+            packets.append((ts, buf))
+    return packets
+
+# Function for Dung Beetle Analysis
+def dung_beetle_analysis(packets):
+    source_ips = {}
+    dest_ips = {}
+    for ts, buf in packets:
+        eth = dpkt.ethernet.Ethernet(buf)
+        if isinstance(eth.data, dpkt.ip.IP):
+            ip = eth.data
+            src_ip = ".".join(map(str, ip.src))
+            dest_ip = ".".join(map(str, ip.dst))
+
+            # Track source and destination IPs
+            source_ips[src_ip] = source_ips.get(src_ip, 0) + 1
+            dest_ips[dest_ip] = dest_ips.get(dest_ip, 0) + 1
+
+    # Calculate average packet counts
+    avg_source_packets = sum(source_ips.values()) / len(source_ips) if len(source_ips) > 0 else 0
+    avg_dest_packets = sum(dest_ips.values()) / len(dest_ips) if len(dest_ips) > 0 else 0
+
+    # Identify suspicious activity based on packet counts compared to average
+    suspicious_activity = []
+    for src_ip, count in source_ips.items():
+        if count > 2 * avg_source_packets:
+            suspicious_activity.append((src_ip, "source", count))
+
+    for dest_ip, count in dest_ips.items():
+        if count > 2 * avg_dest_packets:
+            suspicious_activity.append((dest_ip, "destination", count))
+
+    return suspicious_activity
+
+# Function to classify suspicious activity using a pre-trained model
+def classify_suspicious_activity(features):
+    # Placeholder - Using a dummy classification model for demonstration purposes
+    # You should replace this with a pre-trained model or train your own
+    resnet = torch.hub.load('pytorch/vision:v0.9.0', 'resnet18', pretrained=True)
+    resnet.eval()
+
+    # Assuming you have features and need to convert them to tensor
+    features_tensor = torch.tensor(features, dtype=torch.float32)
+
+    # Make predictions using the classifier model
+    with torch.no_grad():
+        predictions = resnet(features_tensor)
+
+    return predictions
+
+# Function to display packet contents
+def display_packets(packets):
+    for ts, buf in packets:
+        eth = dpkt.ethernet.Ethernet(buf)
+        print('Timestamp:', ts)
+        print('Ethernet Frame:')
+        print('Source MAC:', ':'.join(f"{b:02x}" for b in eth.src))
+        print('Destination MAC:', ':'.join(f"{b:02x}" for b in eth.dst))
+
+        st.sidebar.text('Ethernet Type: ' + str(eth.type))
+        st.sidebar.text('Timestamp: ' + str(ts))
+        st.sidebar.text('Ethernet Frame:')
+        st.sidebar.info('Source MAC: ' + ':'.join(f"{b:02x}" for b in eth.src))
+        st.sidebar.success('Destination MAC: ' + ':'.join(f"{b:02x}" for b in eth.dst))
+        st.sidebar.text('Ethernet Type: ' + str(eth.type))
+
+        if isinstance(eth.data, dpkt.ip.IP):
+            ip = eth.data
+            print('Source IP:', ".".join(map(str, ip.src)))
+            print('Destination IP:', ".".join(map(str, ip.dst)))
+        print()
+
+# Main code
+def main():
+    st.title("PCAPNG File Uploader 🌐📶")
+    st.sidebar.info("Welcome to PCAP Analyser🌐📶")
+    # File uploader component
+    uploaded_file = st.file_uploader("Upload PCAPNG file", type=["pcapng"])
+
+    if uploaded_file is not None:
+        file_path = handle_uploaded_file(uploaded_file)
+        st.write("File uploaded successfully!")
+        st.sidebar.info("Starting Analysis 👀..")
+        st.write("File Path:", file_path)
+
+        # Change this to your pcapng file path
+        packets = read_pcapng(file_path)
+
+        # Analyze packets for suspicious activity using Dung Beetle Algorithm
+        suspicious_activity = dung_beetle_analysis(packets)
+
+        # Display suspicious activity if any
+        if suspicious_activity:
+            print("\nSuspicious Activity Detected:")
+            st.info("\nSuspicious Activity Detected👀:")
+            for ip, direction, count in suspicious_activity:
+                print(f"IP: {ip}, Direction: {direction}, Packet Count: {count}")
+                st.info(f"IP: {ip}, Direction: {direction}, Packet Count: {count}")
+
+            # Placeholder: Extract features from suspicious activity data
+            # For demonstration purposes, we'll assume we're using the count of packets as the feature
+            features = np.array([count for _, _, count in suspicious_activity]).reshape(-1, 1)
+
+            # Classify suspicious activity
+            predictions = classify_suspicious_activity(features)
+
+            # Display predictions
+            print("\nPredictions:")
+            print(predictions)
+            st.success("\nPredictions:" + str(predictions))
+        else:
+            print("\nNo suspicious activity detected.")
+            st.success("\nNo suspicious activity detected.💫🎇✨")
+
+            # Display all packets
+            print("All Packets:")
+            display_packets(packets)
+            st.sidebar.success("Analyzed All Packets ☑️")
+
+if __name__ == "__main__":
+    main()
+
+
+------------------------------------------------------------------------------
+
+
+
+!streamlit run app.py & npx localtunnel --port 8501
